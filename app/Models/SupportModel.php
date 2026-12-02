@@ -44,8 +44,59 @@ class SupportModel extends Model
 
     public function SanitizeAnswerHtml($html)
     {
+        $html = (string) $html;
+        if ($html === '') {
+            return '';
+        }
+
+        // Strip Word / Office paste junk before allowing safe tags.
+        $html = preg_replace('/<!--.*?-->/s', '', $html);
+        $html = preg_replace('/<\/?(?:o|w|m|v|st1):[^>]*>/i', '', $html);
+        $html = preg_replace('/<xml\b[^>]*>.*?<\/xml>/is', '', $html);
+        $html = preg_replace('/<style\b[^>]*>.*?<\/style>/is', '', $html);
+        $html = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $html);
+        $html = preg_replace('/<\/?(?:meta|link|title|head|body|html|font)(?:\s[^>]*)?>/i', '', $html);
+
         $allowed = '<p><br><b><strong><i><em><u><ul><ol><li><a><h1><h2><h3><h4><h5><h6><span><div><table><thead><tbody><tfoot><tr><th><td><img><blockquote><pre><code>';
-        return strip_tags((string) $html, $allowed);
+        $html = strip_tags($html, $allowed);
+
+        // Drop unsafe / Word attributes (style, class, mso-*, on*).
+        $html = preg_replace_callback('/<([a-z0-9]+)(\s[^>]*)?>/i', function ($matches) {
+            $tag = strtolower($matches[1]);
+            $attrs = $matches[2] ?? '';
+            $keep = [];
+
+            if ($tag === 'a' && preg_match('/\shref\s*=\s*(["\'])(.*?)\1/i', $attrs, $m)) {
+                $href = trim($m[2]);
+                if ($href !== '' && !preg_match('/^\s*javascript:/i', $href)) {
+                    $keep[] = 'href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '"';
+                }
+            }
+
+            if ($tag === 'img') {
+                if (preg_match('/\ssrc\s*=\s*(["\'])(.*?)\1/i', $attrs, $m)) {
+                    $src = trim($m[2]);
+                    if ($src !== '') {
+                        $keep[] = 'src="' . htmlspecialchars($src, ENT_QUOTES, 'UTF-8') . '"';
+                    }
+                }
+                if (preg_match('/\salt\s*=\s*(["\'])(.*?)\1/i', $attrs, $m)) {
+                    $keep[] = 'alt="' . htmlspecialchars($m[2], ENT_QUOTES, 'UTF-8') . '"';
+                }
+            }
+
+            return empty($keep) ? '<' . $tag . '>' : '<' . $tag . ' ' . implode(' ', $keep) . '>';
+        }, $html);
+
+        return trim($html);
+    }
+
+    public function SanitizePlainText($value)
+    {
+        $value = html_entity_decode((string) $value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $value = strip_tags($value);
+        $value = preg_replace('/\s+/u', ' ', $value);
+        return trim($value);
     }
 
     public function access_level_options()

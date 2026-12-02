@@ -1087,10 +1087,106 @@
 <script>
     var supportTable = null;
 
+    function StripHtmlToText(value) {
+        var text = $('<div>').html(String(value || '')).text();
+        return $.trim(text.replace(/\u00a0/g, ' '));
+    }
+
+    function CleanGuideHtml(html) {
+        html = String(html || '');
+        if (!html) {
+            return '';
+        }
+
+        html = html.replace(/<!--[\s\S]*?-->/g, '');
+        html = html.replace(/<\/?(?:o|w|m|v|st1):[^>]*>/gi, '');
+        html = html.replace(/<xml[\s\S]*?<\/xml>/gi, '');
+        html = html.replace(/<style[\s\S]*?<\/style>/gi, '');
+        html = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+        html = html.replace(/<\/?(?:meta|link|title|head|body|html|font)(?:\s[^>]*)?>/gi, '');
+
+        var $wrap = $('<div>').html(html);
+        $wrap.find('style, script, meta, link, title, xml').remove();
+
+        $wrap.find('*').each(function () {
+            var el = this;
+            var tag = (el.tagName || '').toLowerCase();
+            var allowedAttrs = {};
+
+            if (tag === 'a') {
+                var href = el.getAttribute('href');
+                if (href && !/^\s*javascript:/i.test(href)) {
+                    allowedAttrs.href = href;
+                }
+            } else if (tag === 'img') {
+                var src = el.getAttribute('src');
+                if (src) {
+                    allowedAttrs.src = src;
+                }
+                var alt = el.getAttribute('alt');
+                if (alt) {
+                    allowedAttrs.alt = alt;
+                }
+            }
+
+            while (el.attributes && el.attributes.length > 0) {
+                el.removeAttribute(el.attributes[0].name);
+            }
+            Object.keys(allowedAttrs).forEach(function (name) {
+                el.setAttribute(name, allowedAttrs[name]);
+            });
+        });
+
+        var allowed = {
+            p: 1, br: 1, b: 1, strong: 1, i: 1, em: 1, u: 1,
+            ul: 1, ol: 1, li: 1, a: 1,
+            h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1,
+            span: 1, div: 1, table: 1, thead: 1, tbody: 1, tfoot: 1,
+            tr: 1, th: 1, td: 1, img: 1, blockquote: 1, pre: 1, code: 1
+        };
+
+        $wrap.find('*').each(function () {
+            var tag = (this.tagName || '').toLowerCase();
+            if (!allowed[tag]) {
+                $(this).replaceWith($(this).contents());
+            }
+        });
+
+        return $.trim($wrap.html() || '');
+    }
+
     $(document).ready(function () {
         $('#GuideAnswer').summernote({
             height: 240,
-            placeholder: 'Write clear step-by-step help for this screen...'
+            placeholder: 'Write clear step-by-step help for this screen...',
+            callbacks: {
+                onPaste: function (e) {
+                    var clipboard = (e.originalEvent || e).clipboardData;
+                    if (!clipboard) {
+                        return;
+                    }
+
+                    e.preventDefault();
+
+                    var html = clipboard.getData('text/html');
+                    var text = clipboard.getData('text/plain');
+                    var cleaned = html ? CleanGuideHtml(html) : $('<div>').text(text || '').html().replace(/\n/g, '<br>');
+
+                    if (cleaned) {
+                        $('#GuideAnswer').summernote('pasteHTML', cleaned);
+                    }
+                }
+            }
+        });
+
+        $('#GuideQuestion').on('paste', function (e) {
+            var clipboard = (e.originalEvent || e).clipboardData;
+            if (!clipboard) {
+                return;
+            }
+            e.preventDefault();
+            var text = StripHtmlToText(clipboard.getData('text/plain') || clipboard.getData('text/html') || '');
+            document.execCommand('insertText', false, text);
         });
 
         supportTable = $('#record').DataTable({
@@ -1211,8 +1307,15 @@
     }
 
     function SaveSupportGuide() {
+        var cleanQuestion = StripHtmlToText($('#GuideQuestion').val());
+        var cleanAnswer = CleanGuideHtml($('#GuideAnswer').summernote('code'));
+
+        $('#GuideQuestion').val(cleanQuestion);
+        $('#GuideAnswer').summernote('code', cleanAnswer);
+
         var formdata = new window.FormData($("form#SupportGuideForm")[0]);
-        formdata.append('Answer', $('#GuideAnswer').summernote('code'));
+        formdata.set('Guide[Question]', cleanQuestion);
+        formdata.set('Answer', cleanAnswer);
         var response = AjaxUploadResponse("support/form_submit", formdata);
         if (response.status === 'success') {
             $("#SupportAjaxResponse").html('<div class="alert alert-success mb-4" style="margin: 10px;" role="alert"><strong>Success!</strong> ' + response.message + '</div>');

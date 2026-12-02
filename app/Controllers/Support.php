@@ -175,7 +175,7 @@ class Support extends BaseController
 
         $url = $SupportModel->NormalizeRelativeUrl($Guide['URL'] ?? '');
         $accessLevel = trim((string) ($Guide['AccessLevel'] ?? 'ALL'));
-        $question = trim((string) ($Guide['Question'] ?? ''));
+        $question = $SupportModel->SanitizePlainText($Guide['Question'] ?? '');
         $answer = $SupportModel->SanitizeAnswerHtml($this->request->getVar('Answer') ?? ($Guide['Answer'] ?? ''));
         $videoLink = trim((string) ($Guide['VideoLink'] ?? ''));
 
