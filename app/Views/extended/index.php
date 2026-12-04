@@ -160,6 +160,12 @@ if (isset($SessionFilters['Status']) && $SessionFilters['Status'] != '') {
                     </div>
                     <div class="modal-body">
                         <div class="form-group">
+                            <label>Instance ID <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="GridWhatsappInstanceId" name="WhatsappInstanceId"
+                                   placeholder="Enter Instance ID" required
+                                   style="border:1px solid #cbd5e1;border-radius:5px;min-height:42px;">
+                        </div>
+                        <div class="form-group">
                             <label>WhatsApp Key <span class="text-danger">*</span></label>
                             <textarea class="form-control" id="GridWhatsappKey" name="WhatsappKey"
                                       placeholder="Enter WhatsApp Key" required rows="5"
@@ -247,9 +253,10 @@ if (isset($SessionFilters['Status']) && $SessionFilters['Status'] != '') {
             var status = $select.val();
             var previous = $select.attr('data-previous') || 'non_active';
             var key = $select.attr('data-key') || '';
+            var instanceId = $select.attr('data-instance') || '';
 
             if (status === 'active') {
-                OpenWhatsappKeyModal(uid, key, previous);
+                OpenWhatsappKeyModal(uid, key, previous, instanceId);
                 return;
             }
 
@@ -266,8 +273,9 @@ if (isset($SessionFilters['Status']) && $SessionFilters['Status'] != '') {
             }
         }
 
-        function OpenWhatsappKeyModal(uid, key, previousStatus) {
+        function OpenWhatsappKeyModal(uid, key, previousStatus, instanceId) {
             $('#WhatsappProfileUID').val(uid);
+            $('#GridWhatsappInstanceId').val(instanceId || '');
             $('#GridWhatsappKey').val(key || '');
             $('#WhatsappKeyAjaxResponse').html('');
             $('#WhatsappKeyModal').data('previous-status', previousStatus || 'active');
@@ -291,12 +299,20 @@ if (isset($SessionFilters['Status']) && $SessionFilters['Status'] != '') {
 
         function SaveWhatsappKey() {
             var uid = $('#WhatsappProfileUID').val();
+            var instanceId = $.trim($('#GridWhatsappInstanceId').val());
             var key = $.trim($('#GridWhatsappKey').val());
+            if (instanceId === '') {
+                $("#WhatsappKeyAjaxResponse").html('<div class="alert alert-danger mb-4" style="margin: 10px;" role="alert"><strong>Error!</strong> Instance ID Required</div>');
+                return false;
+            }
             if (key === '') {
                 $("#WhatsappKeyAjaxResponse").html('<div class="alert alert-danger mb-4" style="margin: 10px;" role="alert"><strong>Error!</strong> WhatsApp Key Required</div>');
                 return false;
             }
-            var response = AjaxResponse("extended/update_whatsapp_key", "UID=" + uid + "&WhatsappKey=" + encodeURIComponent(key));
+            var response = AjaxResponse(
+                "extended/update_whatsapp_key",
+                "UID=" + uid + "&WhatsappInstanceId=" + encodeURIComponent(instanceId) + "&WhatsappKey=" + encodeURIComponent(key)
+            );
             if (response.status === 'success') {
                 $("#WhatsappKeyAjaxResponse").html('<div class="alert alert-success mb-4" style="margin: 10px;" role="alert"><strong>Success!</strong> ' + response.message + '</div>');
                 setTimeout(function () {

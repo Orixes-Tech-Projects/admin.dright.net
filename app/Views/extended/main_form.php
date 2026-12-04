@@ -278,7 +278,18 @@ if ($page == 'add-profile') {
                         </div>
                     </div>
                 </div>
-                <div class="col-md-9" id="WhatsappKeyColumn" style="<?= (isset($PAGE['Whatsapp']) && $PAGE['Whatsapp'] == 'active') ? '' : 'display:none;' ?>">
+                <div class="col-md-3" id="WhatsappInstanceColumn" style="<?= (isset($PAGE['Whatsapp']) && $PAGE['Whatsapp'] == 'active') ? '' : 'display:none;' ?>">
+                    <div class="form-group row">
+                        <label class="col-sm-12">Instance ID <span class="text-danger">*</span></label>
+                        <div class="col-sm-12">
+                            <input type="text" id="WhatsappInstanceId" name="Profile[WhatsappInstanceId]"
+                                   placeholder="Enter Instance ID"
+                                   value="<?= ((isset($PAGE['WhatsappInstanceId'])) ? htmlspecialchars($PAGE['WhatsappInstanceId']) : '') ?>"
+                                   class="form-control"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6" id="WhatsappKeyColumn" style="<?= (isset($PAGE['Whatsapp']) && $PAGE['Whatsapp'] == 'active') ? '' : 'display:none;' ?>">
                     <div class="form-group row">
                         <label class="col-sm-12">WhatsApp Key <span class="text-danger">*</span></label>
                         <div class="col-sm-12">
@@ -383,9 +394,9 @@ if ($page == 'add-profile') {
 
     function HandleWhatsappStatusChange(status) {
         if (status === 'active') {
-            $('#WhatsappKeyColumn').show();
+            $('#WhatsappInstanceColumn, #WhatsappKeyColumn').show();
         } else {
-            $('#WhatsappKeyColumn').hide();
+            $('#WhatsappInstanceColumn, #WhatsappKeyColumn').hide();
         }
     }
 
@@ -502,12 +513,21 @@ if ($page == 'add-profile') {
             }
 
             const WhatsappStatus = $("form#ExtendedProfileForm select#Whatsapp").val();
+            const WhatsappInstanceVal = $.trim($("form#ExtendedProfileForm #WhatsappInstanceId").val());
             const WhatsappKeyVal = $.trim($("form#ExtendedProfileForm #WhatsappKey").val());
+            if (WhatsappStatus === 'active' && WhatsappInstanceVal === '') {
+                clearInterval(progressInterval);
+                $('.progress-modal').hide();
+                $("#ajaxResponse").html('<div class="alert alert-danger mb-4" style="margin: 10px;" role="alert"> <strong>Error!</strong> Instance ID Required when WhatsApp is Active </div>');
+                $('#WhatsappInstanceColumn, #WhatsappKeyColumn').show();
+                $("form#ExtendedProfileForm #WhatsappInstanceId").focus();
+                return false;
+            }
             if (WhatsappStatus === 'active' && WhatsappKeyVal === '') {
                 clearInterval(progressInterval);
                 $('.progress-modal').hide();
                 $("#ajaxResponse").html('<div class="alert alert-danger mb-4" style="margin: 10px;" role="alert"> <strong>Error!</strong> WhatsApp Key Required when WhatsApp is Active </div>');
-                $('#WhatsappKeyColumn').show();
+                $('#WhatsappInstanceColumn, #WhatsappKeyColumn').show();
                 $("form#ExtendedProfileForm #WhatsappKey").focus();
                 return false;
             }

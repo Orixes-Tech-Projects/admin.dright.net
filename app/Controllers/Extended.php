@@ -145,17 +145,19 @@ class Extended extends BaseController
             $whatsappStatus = (isset($record['Whatsapp']) && $record['Whatsapp'] == 'active') ? 'active' : 'non_active';
             $whatsappClass = ($whatsappStatus == 'active') ? 'status-active' : 'status-inactive';
             $whatsappKey = isset($record['WhatsappKey']) ? htmlspecialchars($record['WhatsappKey'], ENT_QUOTES) : '';
+            $whatsappInstanceId = isset($record['WhatsappInstanceId']) ? htmlspecialchars($record['WhatsappInstanceId'], ENT_QUOTES) : '';
             $data[] = '<div class="d-flex align-items-center">'
                 . '<select class="form-control form-control-sm grid-status-select ' . $whatsappClass . '"
                         id="WhatsappStatus_' . $uid . '"
                         data-previous="' . $whatsappStatus . '"
                         data-key="' . $whatsappKey . '"
+                        data-instance="' . $whatsappInstanceId . '"
                         onchange="ApplyStatusSelectColor(this); UpdateWhatsappStatus(' . $uid . ', this);">'
                 . '<option value="active"' . ($whatsappStatus == 'active' ? ' selected' : '') . '>Active</option>'
                 . '<option value="non_active"' . ($whatsappStatus == 'non_active' ? ' selected' : '') . '>Non Active</option>'
                 . '</select>'
                 . ($whatsappStatus == 'active'
-                    ? '<button type="button" class="btn btn-sm btn-outline-primary ml-1" style="border-radius:5px;" title="Update WhatsApp Key" onclick="OpenWhatsappKeyModal(' . $uid . ', \'' . $whatsappKey . '\');">Key</button>'
+                    ? '<button type="button" class="btn btn-sm btn-outline-primary ml-1" style="border-radius:5px;" title="Update WhatsApp Key" onclick="OpenWhatsappKeyModal(' . $uid . ', \'' . $whatsappKey . '\', \'active\', \'' . $whatsappInstanceId . '\');">Key</button>'
                     : '')
                 . '</div>';
 
@@ -898,11 +900,19 @@ class Extended extends BaseController
         $Crud = new Crud();
         $id = (int)$this->request->getVar('UID');
         $whatsappKey = trim((string)$this->request->getVar('WhatsappKey'));
+        $whatsappInstanceId = trim((string)$this->request->getVar('WhatsappInstanceId'));
         $response = array();
 
         if ($id <= 0) {
             $response['status'] = 'fail';
             $response['message'] = 'Invalid Profile...!';
+            echo json_encode($response);
+            return;
+        }
+
+        if ($whatsappInstanceId === '') {
+            $response['status'] = 'fail';
+            $response['message'] = 'Instance ID Required...!';
             echo json_encode($response);
             return;
         }
@@ -916,11 +926,12 @@ class Extended extends BaseController
 
         $Crud->UpdateRecord('extended_profiles', [
             'Whatsapp' => 'active',
+            'WhatsappInstanceId' => $whatsappInstanceId,
             'WhatsappKey' => $whatsappKey,
         ], ['UID' => $id]);
 
         $response['status'] = 'success';
-        $response['message'] = 'WhatsApp Key Updated Successfully...!';
+        $response['message'] = 'WhatsApp details updated successfully...!';
         echo json_encode($response);
     }
 
