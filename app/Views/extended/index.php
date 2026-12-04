@@ -93,19 +93,86 @@ if (isset($SessionFilters['Status']) && $SessionFilters['Status'] != '') {
                 <thead>
                 <tr>
                     <th data-priority="1">#</th>
-                    <th data-priority="2">Name</th>
-                    <th data-priority="9">City</th>
+                    <th data-priority="1">Name</th>
+                    <th data-priority="6">City</th>
                     <th data-priority="3">Database Name</th>
                     <th data-priority="4">SubDomain Url</th>
-                    <th data-priority="5">Expire Date</th>
-                    <th data-priority="6">Status</th>
-                    <th data-priority="8">SMS</th>
-                    <th data-priority="7">Actions</th>
+                    <th data-priority="2">Status</th>
+                    <th data-priority="2">Intellisist Atlas</th>
+                    <th data-priority="2">WhatsApp</th>
+                    <th data-priority="1">Actions</th>
                 </tr>
                 </thead>
                 <tbody>
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <style>
+        .grid-status-select {
+            min-width: 125px;
+            border-radius: 5px;
+            height: 34px;
+            padding: 0.25rem 0.75rem;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            appearance: auto;
+        }
+        .grid-status-select.status-active {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            border: 1px solid #15803d;
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        }
+        .grid-status-select.status-inactive {
+            background: linear-gradient(135deg, #f87171, #dc2626);
+            border: 1px solid #b91c1c;
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
+        }
+        .grid-status-select.status-active:focus,
+        .grid-status-select.status-inactive:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        .grid-status-select option {
+            background: #fff;
+            color: #1e293b;
+            font-weight: 500;
+        }
+    </style>
+
+    <!-- WhatsApp Key Modal -->
+    <div class="modal" id="WhatsappKeyModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document" style="min-width: 50%;">
+            <div class="modal-content" style="border-radius: 5px;">
+                <form method="post" name="WhatsappKeyForm" id="WhatsappKeyForm"
+                      onsubmit="SaveWhatsappKey(); return false;">
+                    <input type="hidden" name="UID" id="WhatsappProfileUID" value="0">
+                    <div class="modal-header">
+                        <h5 class="modal-title">WhatsApp Key</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="CancelWhatsappKeyModal();">
+                            <i class="ti-close"></i>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label>WhatsApp Key <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="GridWhatsappKey" name="WhatsappKey"
+                                      placeholder="Enter WhatsApp Key" required rows="5"
+                                      style="border:1px solid #cbd5e1;border-radius:5px;min-height:120px;resize:vertical;"></textarea>
+                        </div>
+                        <div id="WhatsappKeyAjaxResponse"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal" onclick="CancelWhatsappKeyModal();">Close</button>
+                        <button type="button" class="btn btn-primary" onclick="SaveWhatsappKey();">Save Key</button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -141,6 +208,104 @@ if (isset($SessionFilters['Status']) && $SessionFilters['Status'] != '') {
         function ProfileDetail(id) {
             location.href = "<?=$path?>extended/extended_profile_detail/" + id;
 
+        }
+
+        function ApplyStatusSelectColor(selectEl) {
+            var $select = $(selectEl);
+            $select.removeClass('status-active status-inactive');
+            if ($select.val() === 'active') {
+                $select.addClass('status-active');
+            } else {
+                $select.addClass('status-inactive');
+            }
+        }
+
+        function UpdateProfileStatus(uid, status) {
+            var response = AjaxResponse(
+                "extended/update_profile_status",
+                "UID=" + uid + "&Status=" + encodeURIComponent(status)
+            );
+            if (response.status !== 'success') {
+                alert(response.message || 'Failed to update Status');
+                location.reload();
+            }
+        }
+
+        function UpdateIntellisistAtlasStatus(uid, status) {
+            var response = AjaxResponse(
+                "extended/update_intellisist_atlas_status",
+                "UID=" + uid + "&Status=" + encodeURIComponent(status)
+            );
+            if (response.status !== 'success') {
+                alert(response.message || 'Failed to update Intellisist Atlas');
+                location.reload();
+            }
+        }
+
+        function UpdateWhatsappStatus(uid, selectEl) {
+            var $select = $(selectEl);
+            var status = $select.val();
+            var previous = $select.attr('data-previous') || 'non_active';
+            var key = $select.attr('data-key') || '';
+
+            if (status === 'active') {
+                OpenWhatsappKeyModal(uid, key, previous);
+                return;
+            }
+
+            var response = AjaxResponse(
+                "extended/update_whatsapp_status",
+                "UID=" + uid + "&Status=non_active"
+            );
+            if (response.status === 'success') {
+                $select.attr('data-previous', 'non_active');
+                location.reload();
+            } else {
+                alert(response.message || 'Failed to update WhatsApp status');
+                $select.val(previous);
+            }
+        }
+
+        function OpenWhatsappKeyModal(uid, key, previousStatus) {
+            $('#WhatsappProfileUID').val(uid);
+            $('#GridWhatsappKey').val(key || '');
+            $('#WhatsappKeyAjaxResponse').html('');
+            $('#WhatsappKeyModal').data('previous-status', previousStatus || 'active');
+            $('#WhatsappKeyModal').modal({
+                backdrop: 'static',
+                keyboard: false
+            });
+            $('#WhatsappKeyModal').modal('show');
+        }
+
+        function CancelWhatsappKeyModal() {
+            var uid = $('#WhatsappProfileUID').val();
+            var previous = $('#WhatsappKeyModal').data('previous-status') || 'non_active';
+            var $select = $('#WhatsappStatus_' + uid);
+            if ($select.length) {
+                $select.val(previous);
+                ApplyStatusSelectColor($select[0]);
+            }
+            $('#WhatsappKeyModal').modal('hide');
+        }
+
+        function SaveWhatsappKey() {
+            var uid = $('#WhatsappProfileUID').val();
+            var key = $.trim($('#GridWhatsappKey').val());
+            if (key === '') {
+                $("#WhatsappKeyAjaxResponse").html('<div class="alert alert-danger mb-4" style="margin: 10px;" role="alert"><strong>Error!</strong> WhatsApp Key Required</div>');
+                return false;
+            }
+            var response = AjaxResponse("extended/update_whatsapp_key", "UID=" + uid + "&WhatsappKey=" + encodeURIComponent(key));
+            if (response.status === 'success') {
+                $("#WhatsappKeyAjaxResponse").html('<div class="alert alert-success mb-4" style="margin: 10px;" role="alert"><strong>Success!</strong> ' + response.message + '</div>');
+                setTimeout(function () {
+                    $('#WhatsappKeyModal').modal('hide');
+                    location.reload();
+                }, 800);
+            } else {
+                $("#WhatsappKeyAjaxResponse").html('<div class="alert alert-danger mb-4" style="margin: 10px;" role="alert"><strong>Error!</strong> ' + response.message + '</div>');
+            }
         }
 
         function SearchFilterFormSubmit(parent) {

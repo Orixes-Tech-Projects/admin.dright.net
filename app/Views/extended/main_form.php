@@ -105,6 +105,48 @@ if ($page == 'add-profile') {
         color: #4CAF50;
         font-weight: 600;
     }
+
+    /* Professional form field borders */
+    #ExtendedProfileForm label {
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 0.4rem;
+    }
+
+    #ExtendedProfileForm .form-control,
+    #ExtendedProfileForm select.form-control {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background-color: #fff;
+        color: #1e293b;
+        min-height: 42px;
+        padding: 0.5rem 0.85rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #ExtendedProfileForm .form-control:hover,
+    #ExtendedProfileForm select.form-control:hover {
+        border-color: #94a3b8;
+    }
+
+    #ExtendedProfileForm .form-control:focus,
+    #ExtendedProfileForm select.form-control:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+        outline: none;
+        background-color: #fff;
+    }
+
+    #ExtendedProfileForm .form-control[readonly] {
+        background-color: #f8fafc;
+        border-color: #e2e8f0;
+        color: #64748b;
+    }
+
+    #ExtendedProfileForm .form-control::placeholder {
+        color: #94a3b8;
+    }
 </style>
 <div class="card">
     <div class="card-body">
@@ -206,21 +248,43 @@ if ($page == 'add-profile') {
                 </div>
                 <div class="col-md-3">
                     <div class="form-group row">
-                        <label class="col-sm-12">SMS Credits </label>
+                        <label class="col-sm-12">Sale Agent</label>
                         <div class="col-sm-12">
-                            <input type="text" id="SMSCredits" name="Profile[SMSCredits]" placeholder="SMS Credits"
-                                   value="<?= ((isset($PAGE['SMSCredits'])) ? $PAGE['SMSCredits'] : '') ?>"
+                            <input type="text" id="SaleAgent" name="Profile[SaleAgent]" placeholder="Sale Agent"
+                                   value="<?= ((isset($PAGE['SaleAgent'])) ? $PAGE['SaleAgent'] : '') ?>"
                                    class="form-control"/>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="form-group row">
-                        <label class="col-sm-12">Sale Agent</label>
+                        <label class="col-sm-12">Intellisist Atlas</label>
                         <div class="col-sm-12">
-                            <input type="text" id="SaleAgent" name="Profile[SaleAgent]" placeholder="Sale Agent"
-                                   value="<?= ((isset($PAGE['SaleAgent'])) ? $PAGE['SaleAgent'] : '') ?>"
-                                   class="form-control"/>
+                            <select id="IntellisistAtlas" name="Profile[IntellisistAtlas]" class="form-control">
+                                <option value="non_active" <?= (!isset($PAGE['IntellisistAtlas']) || $PAGE['IntellisistAtlas'] != 'active') ? 'selected' : '' ?>>Non Active</option>
+                                <option value="active" <?= (isset($PAGE['IntellisistAtlas']) && $PAGE['IntellisistAtlas'] == 'active') ? 'selected' : '' ?>>Active</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group row">
+                        <label class="col-sm-12">WhatsApp</label>
+                        <div class="col-sm-12">
+                            <select id="Whatsapp" name="Profile[Whatsapp]" class="form-control" onchange="HandleWhatsappStatusChange(this.value);">
+                                <option value="non_active" <?= (!isset($PAGE['Whatsapp']) || $PAGE['Whatsapp'] != 'active') ? 'selected' : '' ?>>Non Active</option>
+                                <option value="active" <?= (isset($PAGE['Whatsapp']) && $PAGE['Whatsapp'] == 'active') ? 'selected' : '' ?>>Active</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-9" id="WhatsappKeyColumn" style="<?= (isset($PAGE['Whatsapp']) && $PAGE['Whatsapp'] == 'active') ? '' : 'display:none;' ?>">
+                    <div class="form-group row">
+                        <label class="col-sm-12">WhatsApp Key <span class="text-danger">*</span></label>
+                        <div class="col-sm-12">
+                            <textarea id="WhatsappKey" name="Profile[WhatsappKey]"
+                                      placeholder="Enter WhatsApp Key" rows="3"
+                                      class="form-control"><?= ((isset($PAGE['WhatsappKey'])) ? htmlspecialchars($PAGE['WhatsappKey']) : '') ?></textarea>
                         </div>
                     </div>
                 </div>
@@ -314,7 +378,16 @@ if ($page == 'add-profile') {
         if (currentPage === 'add-profile') {
             handlePackageChange();
         }
+        HandleWhatsappStatusChange($('#Whatsapp').val());
     });
+
+    function HandleWhatsappStatusChange(status) {
+        if (status === 'active') {
+            $('#WhatsappKeyColumn').show();
+        } else {
+            $('#WhatsappKeyColumn').hide();
+        }
+    }
 
     function handlePackageChange() {
 
@@ -427,6 +500,18 @@ if ($page == 'add-profile') {
                 $("#ajaxResponse").html('<div class="alert alert-danger mb-4" style="margin: 10px;" role="alert"> <strong>Error!</strong> Deployment Date Required </div>');
                 return false;
             }
+
+            const WhatsappStatus = $("form#ExtendedProfileForm select#Whatsapp").val();
+            const WhatsappKeyVal = $.trim($("form#ExtendedProfileForm #WhatsappKey").val());
+            if (WhatsappStatus === 'active' && WhatsappKeyVal === '') {
+                clearInterval(progressInterval);
+                $('.progress-modal').hide();
+                $("#ajaxResponse").html('<div class="alert alert-danger mb-4" style="margin: 10px;" role="alert"> <strong>Error!</strong> WhatsApp Key Required when WhatsApp is Active </div>');
+                $('#WhatsappKeyColumn').show();
+                $("form#ExtendedProfileForm #WhatsappKey").focus();
+                return false;
+            }
+
             if (CurrentPage == 'add-profile') {
                 var Package = $("form#ExtendedProfileForm select#Package").val();
                 var OriginalPrice = $("form#ExtendedProfileForm input#OriginalPrice").val();

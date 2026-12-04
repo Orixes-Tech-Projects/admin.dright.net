@@ -123,15 +123,41 @@ class Extended extends BaseController
             $data[] = isset($city[0]['FullName']) ? htmlspecialchars($city[0]['FullName']) : '';
             $data[] = ((isset($record['DatabaseName']) && $record['DatabaseName'] != '' )? htmlspecialchars($record['DatabaseName']) : '-' );
             $data[] = ((isset($record['SubDomainUrl']) && $record['SubDomainUrl'] != '')? '<b>' . htmlspecialchars($record['SubDomainUrl']) . '</b>' : '-');
-            $data[] = ((isset($record['ExpireDate']) && $record['ExpireDate'] != '' && $record['ExpireDate'] > date("Y-m-d"))? '<b>' . date("d M, Y", strtotime(htmlspecialchars($record['ExpireDate']))) . '</b>' : '<badge class="badge badge-danger">Expired</badge>');
-            $data[] = isset($record['Status']) ? '<badge class="badge badge-' . (($record['Status'] == 'active') ? 'success' : 'danger') . '">' . ucwords(htmlspecialchars($record['Status'])) . '</badge>' : '';
+            $uid = (int)$record['UID'];
+            $profileStatus = (isset($record['Status']) && $record['Status'] == 'active') ? 'active' : 'block';
+            $profileStatusClass = ($profileStatus == 'active') ? 'status-active' : 'status-inactive';
+            $data[] = '<select class="form-control form-control-sm grid-status-select ' . $profileStatusClass . '"
+                        id="ProfileStatus_' . $uid . '"
+                        onchange="ApplyStatusSelectColor(this); UpdateProfileStatus(' . $uid . ', this.value);">'
+                . '<option value="active"' . ($profileStatus == 'active' ? ' selected' : '') . '>Active</option>'
+                . '<option value="block"' . ($profileStatus == 'block' ? ' selected' : '') . '>Block</option>'
+                . '</select>';
 
-            $smsCredits = isset($record['SMSCredits']) && $record['SMSCredits'] != ''
-                ? '<strong>' . $record['SMSCredits'] . '</strong> SMS<br>
-                <button style="border-radius: 5px;" class="btn btn-sm btn-gradient-warning" onclick="AddSmsCredits(' . $record['UID'] . ', 250);"><strong>250</strong></button>
-                <button style="border-radius: 5px;" class="btn btn-sm btn-gradient-warning" onclick="AddSmsCredits(' . $record['UID'] . ', 500);"><strong>500</strong></button>'
-                : '<button style="border-radius: 5px;" class="btn btn-sm btn-gradient-warning" onclick="AddSmsCredits(' . $record['UID'] . ', 100);"><strong>Free Credits</strong></button>';
-            $data[] = $smsCredits;
+            $atlasStatus = (isset($record['IntellisistAtlas']) && $record['IntellisistAtlas'] == 'active') ? 'active' : 'non_active';
+            $atlasClass = ($atlasStatus == 'active') ? 'status-active' : 'status-inactive';
+            $data[] = '<select class="form-control form-control-sm grid-status-select ' . $atlasClass . '"
+                        id="AtlasStatus_' . $uid . '"
+                        onchange="ApplyStatusSelectColor(this); UpdateIntellisistAtlasStatus(' . $uid . ', this.value);">'
+                . '<option value="active"' . ($atlasStatus == 'active' ? ' selected' : '') . '>Active</option>'
+                . '<option value="non_active"' . ($atlasStatus == 'non_active' ? ' selected' : '') . '>Non Active</option>'
+                . '</select>';
+
+            $whatsappStatus = (isset($record['Whatsapp']) && $record['Whatsapp'] == 'active') ? 'active' : 'non_active';
+            $whatsappClass = ($whatsappStatus == 'active') ? 'status-active' : 'status-inactive';
+            $whatsappKey = isset($record['WhatsappKey']) ? htmlspecialchars($record['WhatsappKey'], ENT_QUOTES) : '';
+            $data[] = '<div class="d-flex align-items-center">'
+                . '<select class="form-control form-control-sm grid-status-select ' . $whatsappClass . '"
+                        id="WhatsappStatus_' . $uid . '"
+                        data-previous="' . $whatsappStatus . '"
+                        data-key="' . $whatsappKey . '"
+                        onchange="ApplyStatusSelectColor(this); UpdateWhatsappStatus(' . $uid . ', this);">'
+                . '<option value="active"' . ($whatsappStatus == 'active' ? ' selected' : '') . '>Active</option>'
+                . '<option value="non_active"' . ($whatsappStatus == 'non_active' ? ' selected' : '') . '>Non Active</option>'
+                . '</select>'
+                . ($whatsappStatus == 'active'
+                    ? '<button type="button" class="btn btn-sm btn-outline-primary ml-1" style="border-radius:5px;" title="Update WhatsApp Key" onclick="OpenWhatsappKeyModal(' . $uid . ', \'' . $whatsappKey . '\');">Key</button>'
+                    : '')
+                . '</div>';
 
             $data[] = '<td class="text-end">
                             <div class="dropdown">
@@ -864,6 +890,109 @@ class Extended extends BaseController
         $response['status'] = "success";
         $response['message'] = "Filters Updated Successfully";
 
+        echo json_encode($response);
+    }
+
+    public function update_whatsapp_key()
+    {
+        $Crud = new Crud();
+        $id = (int)$this->request->getVar('UID');
+        $whatsappKey = trim((string)$this->request->getVar('WhatsappKey'));
+        $response = array();
+
+        if ($id <= 0) {
+            $response['status'] = 'fail';
+            $response['message'] = 'Invalid Profile...!';
+            echo json_encode($response);
+            return;
+        }
+
+        if ($whatsappKey === '') {
+            $response['status'] = 'fail';
+            $response['message'] = 'WhatsApp Key Required...!';
+            echo json_encode($response);
+            return;
+        }
+
+        $Crud->UpdateRecord('extended_profiles', [
+            'Whatsapp' => 'active',
+            'WhatsappKey' => $whatsappKey,
+        ], ['UID' => $id]);
+
+        $response['status'] = 'success';
+        $response['message'] = 'WhatsApp Key Updated Successfully...!';
+        echo json_encode($response);
+    }
+
+    public function update_profile_status()
+    {
+        $Crud = new Crud();
+        $id = (int)$this->request->getVar('UID');
+        $status = $this->request->getVar('Status') === 'active' ? 'active' : 'block';
+        $response = array();
+
+        if ($id <= 0) {
+            $response['status'] = 'fail';
+            $response['message'] = 'Invalid Profile...!';
+            echo json_encode($response);
+            return;
+        }
+
+        $Crud->UpdateRecord('extended_profiles', [
+            'Status' => $status,
+        ], ['UID' => $id]);
+
+        $response['status'] = 'success';
+        $response['message'] = 'Profile status updated successfully...!';
+        echo json_encode($response);
+    }
+
+    public function update_intellisist_atlas_status()
+    {
+        $Crud = new Crud();
+        $id = (int)$this->request->getVar('UID');
+        $status = $this->request->getVar('Status') === 'active' ? 'active' : 'non_active';
+        $response = array();
+
+        if ($id <= 0) {
+            $response['status'] = 'fail';
+            $response['message'] = 'Invalid Profile...!';
+            echo json_encode($response);
+            return;
+        }
+
+        $Crud->UpdateRecord('extended_profiles', [
+            'IntellisistAtlas' => $status,
+        ], ['UID' => $id]);
+
+        $response['status'] = 'success';
+        $response['message'] = 'Intellisist Atlas updated successfully...!';
+        echo json_encode($response);
+    }
+
+    public function update_whatsapp_status()
+    {
+        $Crud = new Crud();
+        $id = (int)$this->request->getVar('UID');
+        $status = $this->request->getVar('Status') === 'active' ? 'active' : 'non_active';
+        $response = array();
+
+        if ($id <= 0) {
+            $response['status'] = 'fail';
+            $response['message'] = 'Invalid Profile...!';
+            echo json_encode($response);
+            return;
+        }
+
+        $updateData = ['Whatsapp' => $status];
+        if ($status === 'non_active') {
+            // keep key stored; only deactivate
+        }
+
+        $Crud->UpdateRecord('extended_profiles', $updateData, ['UID' => $id]);
+
+        $response['status'] = 'success';
+        $response['message'] = 'WhatsApp status updated successfully...!';
         echo json_encode($response);
     }
 
