@@ -252,11 +252,28 @@ if (isset($SessionFilters['Status']) && $SessionFilters['Status'] != '') {
             var $select = $(selectEl);
             var status = $select.val();
             var previous = $select.attr('data-previous') || 'non_active';
-            var key = $select.attr('data-key') || '';
-            var instanceId = $select.attr('data-instance') || '';
+            var key = $.trim($select.attr('data-key') || '');
+            var instanceId = $.trim($select.attr('data-instance') || '');
 
             if (status === 'active') {
-                OpenWhatsappKeyModal(uid, key, previous, instanceId);
+                // Open modal only when Instance ID or Key is missing
+                if (instanceId === '' || key === '') {
+                    OpenWhatsappKeyModal(uid, key, previous, instanceId);
+                    return;
+                }
+
+                var activeResponse = AjaxResponse(
+                    "extended/update_whatsapp_status",
+                    "UID=" + uid + "&Status=active"
+                );
+                if (activeResponse.status === 'success') {
+                    $select.attr('data-previous', 'active');
+                    location.reload();
+                } else {
+                    alert(activeResponse.message || 'Failed to update WhatsApp status');
+                    $select.val(previous);
+                    ApplyStatusSelectColor($select[0]);
+                }
                 return;
             }
 
@@ -270,6 +287,7 @@ if (isset($SessionFilters['Status']) && $SessionFilters['Status'] != '') {
             } else {
                 alert(response.message || 'Failed to update WhatsApp status');
                 $select.val(previous);
+                ApplyStatusSelectColor($select[0]);
             }
         }
 
