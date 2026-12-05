@@ -157,7 +157,7 @@ class Extended extends BaseController
                 . '<option value="non_active"' . ($whatsappStatus == 'non_active' ? ' selected' : '') . '>Non Active</option>'
                 . '</select>'
                 . ($whatsappStatus == 'active'
-                    ? '<button type="button" class="btn btn-sm btn-outline-primary ml-1" style="border-radius:5px;" title="Update WhatsApp Key" onclick="OpenWhatsappKeyModal(' . $uid . ', \'' . $whatsappKey . '\', \'active\', \'' . $whatsappInstanceId . '\');">Key</button>'
+                    ? '<button type="button" class="btn btn-sm btn-primary whatsapp-key-btn ml-1" title="Update WhatsApp Key" aria-label="Update WhatsApp Key" onclick="OpenWhatsappKeyModal(' . $uid . ', \'' . $whatsappKey . '\', \'active\', \'' . $whatsappInstanceId . '\');"><i class="fa fa-key" aria-hidden="true"></i></button>'
                     : '')
                 . '</div>';
 

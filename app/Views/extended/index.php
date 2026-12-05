@@ -143,6 +143,25 @@ if (isset($SessionFilters['Status']) && $SessionFilters['Status'] != '') {
             color: #1e293b;
             font-weight: 500;
         }
+        .whatsapp-key-btn {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border-radius: 5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            line-height: 1;
+            box-shadow: 0 2px 6px rgba(27, 46, 75, 0.2);
+        }
+        .whatsapp-key-btn i {
+            font-size: 13px;
+        }
+        .whatsapp-key-btn:hover,
+        .whatsapp-key-btn:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
     </style>
 
     <!-- WhatsApp Key Modal -->
