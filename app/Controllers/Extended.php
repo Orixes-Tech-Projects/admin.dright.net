@@ -607,15 +607,20 @@ class Extended extends BaseController
         $usertype = $this->request->getVar('usertype');
         $branch = $this->request->getVar('branch') ?: 0;
 
-        if ($_SERVER['HTTP_HOST'] == 'localhost') {
-            $DBName = 'clinta_extended';
+        $DBName = trim((string)$DBName);
+        if ($DBName === '') {
+            echo json_encode([
+                'status' => 'fail',
+                'message' => 'Database name is missing for this profile.'
+            ]);
+            return;
         }
 
         $custom = [
             'DSN' => '',
             'hostname' => PGDB_HOST,
             'username' => PGDB_USER,
-            'password' => 'PostgreSql147',
+            'password' => PGDB_PASS,
             'database' => $DBName,
             'DBDriver' => 'Postgre',
             'DBPrefix' => '',

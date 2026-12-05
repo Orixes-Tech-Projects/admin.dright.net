@@ -47,8 +47,10 @@ class ExtendedModel extends Model
     public
     function GetAdminUsersByHospitalDB($DBName)
     {
-        if ($_SERVER['HTTP_HOST'] == 'localhost')
-            $DBName = 'clinta_extended';
+        $DBName = trim((string)$DBName);
+        if ($DBName === '') {
+            return [];
+        }
 
         $custom = [
             'DSN'          => '',
@@ -76,6 +78,7 @@ class ExtendedModel extends Model
         $builder->where([
             'Archive' => 0
         ]);
+        $builder->orderBy('"FullName"', 'ASC');
         $query = $builder->get();
         $records = $query->getResultArray();
         if (!is_array($records)) {
@@ -168,8 +171,10 @@ class ExtendedModel extends Model
     public
     function GetExtendedUserDataByDBOrID($DBName, $uid)
     {
-        if ($_SERVER['HTTP_HOST'] == 'localhost')
-            $DBName = 'clinta_extended';
+        $DBName = trim((string)$DBName);
+        if ($DBName === '') {
+            return [];
+        }
 
         $custom = [
             'DSN'          => '',
