@@ -282,6 +282,7 @@ $routes->group('support', static function ($routes) {
 $routes->get('gitex-demo/(:segment)', 'BookDemo::public_form/$1');
 $routes->post('gitex-demo/(:segment)', 'BookDemo::public_submit/$1');
 $routes->post('gitex-demo/(:segment)/submit', 'BookDemo::public_submit/$1');
+$routes->get('book-demo-file/(:segment)', 'BookDemo::public_excel/$1');
 
 // Admin book-demo requests
 $routes->group('book-demo', static function ($routes) {

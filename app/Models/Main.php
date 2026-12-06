@@ -55,7 +55,7 @@ class Main extends Model
 //        }
         // Redirect if not logged in (check login status)
         // Public segments: login + secure GITEX book-demo form (no auth required)
-        $publicSegments = ['use-login-submit', 'login', 'gitex-demo'];
+        $publicSegments = ['use-login-submit', 'login', 'gitex-demo', 'book-demo-file'];
         if (!in_array($data['segment_a'], $publicSegments, true)) {
             if (!isset($data['session']['logged_in'])) {
                 $session->destroy();

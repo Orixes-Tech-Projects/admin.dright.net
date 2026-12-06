@@ -651,12 +651,30 @@ class BookDemo extends BaseController
         return "\xEF\xBB\xBF" . $xml;
     }
 
-    protected function build_demo_notification_html(array $s)
+    public function public_excel($file = '')
+    {
+        $file = basename((string) $file);
+        if (!preg_match('/^book-demo-requests-\d{4}-\d{2}-\d{2}_\d{6}\.xls$/', $file)) {
+            return $this->response->setStatusCode(404)->setBody('File not found');
+        }
+
+        $path = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'book-demo' . DIRECTORY_SEPARATOR . $file;
+        if (!is_file($path)) {
+            return $this->response->setStatusCode(404)->setBody('File not found');
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $file . '"')
+            ->setHeader('Cache-Control', 'private, max-age=0')
+            ->setBody(file_get_contents($path));
+    }
+
+    protected function build_demo_notification_html(array $s, string $downloadUrl = '', string $downloadName = '')
     {
         $e = static function ($v) {
             return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         };
-        $adminUrl = rtrim($this->data['path'] ?? '', '/') . '/book-demo/view/' . (int) ($s['id'] ?? 0);
         $dateLine = $e($s['submitted'] ?? date('d M Y, h:i A'));
         $rows = [
             'Full name' => $s['name'] ?? '',
@@ -679,6 +697,15 @@ class BookDemo extends BaseController
             </tr>';
         }
 
+        $downloadBtn = '';
+        if ($downloadUrl !== '') {
+            $label = $downloadName !== '' ? $downloadName : 'Download Excel';
+            $downloadBtn = '<tr><td style="padding:0 28px 26px;" align="center">
+    <a href="' . $e($downloadUrl) . '" style="display:inline-block;background:#0E7C4A;color:#ffffff;text-decoration:none;font-weight:800;padding:13px 22px;border-radius:12px;font-size:14px;">Download Excel — ' . $e($label) . '</a>
+    <div style="margin-top:10px;font-size:12px;color:#5f7f70;">Dated Excel file with all demo requests</div>
+  </td></tr>';
+        }
+
         return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#e8f2ec;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e8f2ec;padding:28px 12px;">
@@ -691,19 +718,16 @@ class BookDemo extends BaseController
     <div style="display:inline-block;margin-top:14px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);font-size:12px;font-weight:700;color:#eafff3;">Submitted ' . $dateLine . '</div>
   </td></tr>
   <tr><td style="padding:22px 28px 10px;color:#3f6a58;font-size:14px;line-height:1.55;">
-    A visitor submitted a demo request on the public GITEX form. Submitter details are below. A complete Excel file of all requests is attached.
+    A visitor submitted a demo request on the public GITEX form. Submitter details are below. Download the dated Excel file for the full list.
   </td></tr>
   <tr><td style="padding:8px 28px 22px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #d5e5db;border-radius:14px;overflow:hidden;border-collapse:collapse;">
       ' . $detailHtml . '
     </table>
   </td></tr>
-  <tr><td style="padding:0 28px 26px;" align="center">
-    <a href="' . $e($adminUrl) . '" style="display:inline-block;background:#0E7C4A;color:#ffffff;text-decoration:none;font-weight:800;padding:13px 22px;border-radius:12px;font-size:14px;">Open in Admin</a>
-  </td></tr>
-  <tr><td style="padding:16px 28px;background:#f4faf7;border-top:1px solid #d5e5db;color:#5f7f70;font-size:12px;line-height:1.5;">
-    Sent from <strong>info@dright.net</strong> · D-RIGHT Technologies (Pvt.) Ltd. · Islamabad, Pakistan<br>
-    <a href="https://www.dright.net" style="color:#0E7C4A;text-decoration:none;font-weight:700;">www.dright.net</a>
+  ' . $downloadBtn . '
+  <tr><td style="padding:16px 28px;background:#f4faf7;border-top:1px solid #d5e5db;color:#5f7f70;font-size:12px;line-height:1.5;" align="center">
+    <a href="https://www.dright.net" style="color:#0E7C4A;text-decoration:none;font-weight:800;font-size:14px;">D-RIGHT Technologies</a>
   </td></tr>
 </table>
 </td></tr></table>
@@ -712,7 +736,6 @@ class BookDemo extends BaseController
 
     protected function send_demo_notification(array $submission)
     {
-        $tmpFile = null;
         try {
             $to = defined('BOOK_DEMO_NOTIFY_EMAIL') && BOOK_DEMO_NOTIFY_EMAIL !== ''
                 ? BOOK_DEMO_NOTIFY_EMAIL
@@ -724,17 +747,19 @@ class BookDemo extends BaseController
                 'Exported ' . date('d M Y, h:i A') . ' · New submission #' . (int) ($submission['id'] ?? 0)
             );
 
-            $tmpDir = WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . 'book-demo';
-            if (!is_dir($tmpDir)) {
-                @mkdir($tmpDir, 0755, true);
+            $publicDir = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . 'book-demo';
+            if (!is_dir($publicDir)) {
+                @mkdir($publicDir, 0755, true);
             }
             $dated = date('Y-m-d_His');
             $attachName = 'book-demo-requests-' . $dated . '.xls';
-            $tmpFile = $tmpDir . DIRECTORY_SEPARATOR . 'notify-' . (int) ($submission['id'] ?? 0) . '-' . $dated . '.xls';
-            if (@file_put_contents($tmpFile, $excel) === false) {
-                log_message('error', 'Book demo email: could not write Excel temp file');
+            $publicFile = $publicDir . DIRECTORY_SEPARATOR . $attachName;
+            if (@file_put_contents($publicFile, $excel) === false) {
+                log_message('error', 'Book demo email: could not write Excel file');
                 return false;
             }
+
+            $downloadUrl = rtrim($this->data['path'] ?? PATH, '/') . '/book-demo-file/' . rawurlencode($attachName);
 
             $subject = 'New GITEX Demo — ' . ($submission['name'] ?? 'Visitor')
                 . ' · ' . ($submission['country'] ?? '')
@@ -753,7 +778,7 @@ class BookDemo extends BaseController
             );
             $email->setSubject($subject);
             $email->setMailType('html');
-            $email->setMessage($this->build_demo_notification_html($submission));
+            $email->setMessage($this->build_demo_notification_html($submission, $downloadUrl, $attachName));
             $email->setAltMessage(
                 "New Book Demo Request\n"
                 . 'Name: ' . ($submission['name'] ?? '') . "\n"
@@ -763,9 +788,9 @@ class BookDemo extends BaseController
                 . 'Demo for: ' . ($submission['products'] ?? '') . "\n"
                 . 'Reason: ' . ($submission['reason'] ?? '') . "\n"
                 . 'Submitted: ' . ($submission['submitted'] ?? '') . "\n"
-                . "Excel of all requests is attached.\n"
+                . 'Download Excel: ' . $downloadUrl . "\n"
             );
-            $email->attach($tmpFile, 'attachment', $attachName, 'application/vnd.ms-excel');
+            $email->attach($publicFile, 'attachment', $attachName, 'application/vnd.ms-excel');
 
             $ok = @$email->send(false);
             if (!$ok) {
@@ -775,10 +800,6 @@ class BookDemo extends BaseController
         } catch (\Throwable $e) {
             log_message('error', 'Book demo email failed: ' . $e->getMessage());
             return false;
-        } finally {
-            if ($tmpFile && is_file($tmpFile)) {
-                @unlink($tmpFile);
-            }
         }
     }
 
