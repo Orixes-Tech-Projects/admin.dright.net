@@ -68,17 +68,6 @@ if ($_SERVER['HTTP_HOST'] == 'admin.dright.dev') {
 
 define('WHATSAPP_ADMIN_NUMBERS', '923455913609,923155913609');
 
-// Book Demo notification email (optional SMTP — leave empty to use PHP mail())
-define('BOOK_DEMO_NOTIFY_EMAIL', 'jawadsajid56@yahoo.com');
-define('MAIL_FROM_EMAIL', 'noreply@dright.net');
-define('MAIL_FROM_NAME', 'D-RIGHT Book Demo');
-define('MAIL_PROTOCOL', 'mail'); // use 'smtp' when SMTP below is filled
-define('MAIL_SMTP_HOST', '');
-define('MAIL_SMTP_USER', '');
-define('MAIL_SMTP_PASS', '');
-define('MAIL_SMTP_PORT', 587);
-define('MAIL_SMTP_CRYPTO', 'tls');
-
 // Ensure the current directory is pointing to the front controller's directory
 if (getcwd() . DIRECTORY_SEPARATOR !== FCPATH) {
     chdir(FCPATH);

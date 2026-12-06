@@ -5,7 +5,6 @@ namespace App\Controllers;
 use App\Models\BookDemoModel;
 use App\Models\Main;
 use App\Models\SystemUser;
-use Config\Services;
 
 class BookDemo extends BaseController
 {
@@ -69,8 +68,8 @@ class BookDemo extends BaseController
             $payload = [];
         }
 
-        // Honeypot
-        if (!empty($payload['company_url'])) {
+        // Honeypot (legacy company_url + current b_hp_x)
+        if (!empty($payload['company_url']) || !empty($payload['b_hp_x'])) {
             return $this->response->setJSON(['status' => 'success', 'message' => 'OK']);
         }
 
@@ -179,40 +178,11 @@ class BookDemo extends BaseController
             ]);
         }
 
-        $submission = [
-            'id' => (int) $id,
-            'name' => $name,
-            'phone' => $phone,
-            'email' => $email,
-            'website' => $website,
-            'country' => $country,
-            'products' => implode(', ', $demos),
-            'reason' => $reason,
-            'event' => $event !== '' ? $event : 'GITEX Global 2026',
-            'submitted' => date('d M Y, h:i A'),
-        ];
-
-        // Respond to the visitor first — mail()/SMTP can hang for minutes on some hosts
-        // and that made the form look like it never submitted.
-        $this->response->setJSON([
+        return $this->response->setJSON([
             'status' => 'success',
             'message' => 'We have received your request and will contact you to confirm your demo.',
             'id' => (int) $id,
-        ])->send();
-
-        if (function_exists('fastcgi_finish_request')) {
-            @fastcgi_finish_request();
-        } elseif (function_exists('litespeed_finish_request')) {
-            @litespeed_finish_request();
-        }
-
-        try {
-            $this->send_demo_notification($submission);
-        } catch (\Throwable $e) {
-            log_message('error', 'Book demo email failed: ' . $e->getMessage());
-        }
-
-        return $this->response;
+        ]);
     }
 
     public function index()
@@ -649,111 +619,6 @@ class BookDemo extends BaseController
 </Workbook>';
 
         return "\xEF\xBB\xBF" . $xml;
-    }
-
-    protected function build_demo_notification_html(array $s)
-    {
-        $e = static function ($v) {
-            return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-        };
-        $adminUrl = rtrim($this->data['path'] ?? '', '/') . '/book-demo/view/' . (int) ($s['id'] ?? 0);
-        $rows = [
-            'Full name' => $s['name'] ?? '',
-            'Phone' => $s['phone'] ?? '',
-            'Email' => $s['email'] ?? '',
-            'Website' => ($s['website'] ?? '') !== '' ? $s['website'] : '—',
-            'Country' => $s['country'] ?? '',
-            'Demo for' => $s['products'] ?? '',
-            'Reason' => $s['reason'] ?? '',
-            'Event' => $s['event'] ?? 'GITEX Global 2026',
-            'Submitted' => $s['submitted'] ?? date('d M Y, h:i A'),
-            'Request ID' => '#' . (int) ($s['id'] ?? 0),
-        ];
-        $detailHtml = '';
-        foreach ($rows as $label => $value) {
-            $detailHtml .= '<tr>
-              <td style="padding:10px 12px;border-bottom:1px solid #d5e5db;color:#0f3d2e;font-weight:700;width:140px;background:#f5faf7;">' . $e($label) . '</td>
-              <td style="padding:10px 12px;border-bottom:1px solid #d5e5db;color:#12382c;">' . $e($value) . '</td>
-            </tr>';
-        }
-
-        return '<!DOCTYPE html><html><body style="margin:0;padding:0;background:#eef6f1;font-family:Segoe UI,Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef6f1;padding:24px 12px;">
-<tr><td align="center">
-<table role="presentation" width="620" cellpadding="0" cellspacing="0" style="max-width:620px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #cfe0d6;">
-  <tr><td style="background:linear-gradient(135deg,#0c3226,#0f3d2e 45%,#0E7C4A);padding:22px 24px;color:#ffffff;">
-    <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#9ee4bc;font-weight:700;">GITEX Global 2026</div>
-    <div style="font-size:22px;font-weight:800;margin-top:6px;">New Book Demo Request</div>
-    <div style="font-size:13px;color:#d5eee3;margin-top:6px;">Hall 44 · Stand H44-B20 · Ignite Pakistan Pavilion</div>
-  </td></tr>
-  <tr><td style="padding:20px 24px 8px;color:#3d6554;font-size:14px;line-height:1.5;">
-    A new demo request was submitted on the public GITEX form. Full details are below, and a complete Excel file is attached.
-  </td></tr>
-  <tr><td style="padding:8px 24px 20px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #d5e5db;border-radius:12px;overflow:hidden;border-collapse:collapse;">
-      ' . $detailHtml . '
-    </table>
-  </td></tr>
-  <tr><td style="padding:0 24px 24px;" align="center">
-    <a href="' . $e($adminUrl) . '" style="display:inline-block;background:#0E7C4A;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">Open in Admin</a>
-  </td></tr>
-  <tr><td style="padding:14px 24px;background:#f5faf7;border-top:1px solid #d5e5db;color:#5f7f70;font-size:12px;">
-    D-RIGHT Technologies (Pvt.) Ltd. · Islamabad, Pakistan · <a href="https://www.dright.net" style="color:#0E7C4A;text-decoration:none;">dright.net</a>
-  </td></tr>
-</table>
-</td></tr></table>
-</body></html>';
-    }
-
-    protected function send_demo_notification(array $submission)
-    {
-        $to = defined('BOOK_DEMO_NOTIFY_EMAIL') && BOOK_DEMO_NOTIFY_EMAIL !== ''
-            ? BOOK_DEMO_NOTIFY_EMAIL
-            : 'jawadsajid56@yahoo.com';
-
-        // Complete Excel: all active requests (includes this new one)
-        $allRows = $this->export_rows_normalized([]);
-        $excel = $this->build_demo_excel_xml($allRows, 'New submission #' . (int) ($submission['id'] ?? 0));
-
-        $tmpDir = WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . 'book-demo';
-        if (!is_dir($tmpDir)) {
-            @mkdir($tmpDir, 0755, true);
-        }
-        $tmpFile = $tmpDir . DIRECTORY_SEPARATOR . 'notify-' . (int) ($submission['id'] ?? 0) . '-' . time() . '.xls';
-        file_put_contents($tmpFile, $excel);
-
-        $subject = 'New GITEX Demo Request — ' . ($submission['name'] ?? 'Visitor') . ' (' . ($submission['country'] ?? '') . ')';
-        $html = $this->build_demo_notification_html($submission);
-
-        $email = Services::email();
-        $email->clear(true);
-        $email->setFrom(
-            config('Email')->fromEmail ?: 'noreply@dright.net',
-            config('Email')->fromName ?: 'D-RIGHT Book Demo'
-        );
-        $email->setTo($to);
-        $email->setSubject($subject);
-        $email->setMailType('html');
-        $email->setMessage($html);
-        $email->setAltMessage(
-            "New Book Demo Request\n"
-            . 'Name: ' . ($submission['name'] ?? '') . "\n"
-            . 'Phone: ' . ($submission['phone'] ?? '') . "\n"
-            . 'Email: ' . ($submission['email'] ?? '') . "\n"
-            . 'Country: ' . ($submission['country'] ?? '') . "\n"
-            . 'Demo for: ' . ($submission['products'] ?? '') . "\n"
-            . 'Reason: ' . ($submission['reason'] ?? '') . "\n"
-            . 'Submitted: ' . ($submission['submitted'] ?? '') . "\n"
-        );
-        $email->attach($tmpFile, 'attachment', 'book-demo-requests-' . date('Ymd-His') . '.xls', 'application/vnd.ms-excel');
-
-        $ok = $email->send(false);
-        if (!$ok) {
-            log_message('error', 'Book demo email debugger: ' . $email->printDebugger(['headers', 'subject']));
-        }
-
-        @unlink($tmpFile);
-        return $ok;
     }
 
     public function export_excel()

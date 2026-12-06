@@ -231,7 +231,7 @@ label,legend{
 .opt{font-weight:500;color:var(--subtle)}
 .req{color:var(--err)}
 .field{margin:0 0 16px}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.hp{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
 
 input[type=text],
 input[type=tel],
@@ -307,6 +307,10 @@ fieldset{border:0;margin:0 0 18px;padding:0;min-width:0}
 .grid-2{display:grid;gap:12px}
 .two{display:grid;gap:0}
 .err{color:var(--err);font-size:13px;font-weight:600;margin:6px 0 0}
+#e-form:not(:empty){
+  margin-top:10px;padding:10px 12px;border-radius:10px;
+  background:var(--err-bg);border:1px solid rgba(180,35,24,.25);
+}
 
 button.go{
   width:100%;
@@ -763,7 +767,7 @@ footer{
     <section class="card" id="formcard" aria-label="Demo request form">
       <p class="sub form-hint">About one minute. Fields marked <span class="req">*</span> are required.</p>
       <form id="f" novalidate>
-        <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="company_url" tabindex="-1" autocomplete="off"></label></div>
+        <div class="hp" aria-hidden="true"><label for="b_hp_x">Company website</label><input id="b_hp_x" type="text" name="b_hp_x" value="" tabindex="-1" autocomplete="new-password" inputmode="none"></div>
 
         <div class="field">
           <label for="name">Full name <span class="req">*</span></label>
@@ -947,14 +951,15 @@ phoneInput.addEventListener('paste',function(e){
 });
 
 function cleanCountry(val){
-  // Letters (incl. accents), spaces, hyphen, apostrophe, period — no digits
-  return String(val||'').replace(/[0-9]/g,'').replace(/[^\p{L}\s.'’-]/gu,'');
+  // Letters (incl. accents via unicode letter range), spaces, hyphen, apostrophe, period — no digits
+  // Avoid \\p{L} so older mobile browsers do not break the whole script.
+  return String(val||'').replace(/[0-9]/g,'').replace(/[^A-Za-z\u00C0-\u024F\u1E00-\u1EFF\s.'’\-]/g,'');
 }
 function isValidCountry(name){
   name=String(name||'').trim();
   if(name.length<2) return false;
   if(/[0-9]/.test(name)) return false;
-  return /^[\p{L}][\p{L}\s.'’-]*$/u.test(name);
+  return /^[A-Za-z\u00C0-\u024F\u1E00-\u1EFF][A-Za-z\u00C0-\u024F\u1E00-\u1EFF\s.'’\-]*$/.test(name);
 }
 countryInput.addEventListener('input',function(){
   var cleaned=cleanCountry(this.value);
@@ -1028,10 +1033,27 @@ function validate(){
  return ok;
 }
 
-f.addEventListener('submit',function(ev){
- ev.preventDefault();
- if(f.elements['company_url'].value)return;
- if(!validate())return;
+function doSubmit(ev){
+ if(ev) ev.preventDefault();
+ // Honeypot: never block real users (browsers often autofill hidden fields).
+ // Only treat as bot when honeypot is filled AND required fields are empty.
+ var hp=f.elements['b_hp_x'] || f.elements['company_url'];
+ var hpVal=hp && String(hp.value||'').trim();
+ if(hpVal){
+   var filledName=(f.elements['name'].value||'').trim().length>1;
+   var filledContact=(f.elements['phone'].value||'').trim().length>5 || (f.elements['email'].value||'').trim().length>5;
+   if(!filledName && !filledContact){
+     // Silent success for bots
+     $('formcard').style.display='none';$('done').className='card on';
+     return;
+   }
+   try{hp.value='';}catch(e){}
+ }
+ if(!validate()){
+   $('e-form').textContent='Please complete the highlighted fields above.';
+   return;
+ }
+ $('e-form').textContent='';
  var demos=[].map.call(f.querySelectorAll('input[name=demo]:checked'),function(x){return x.value});
  var data={name:f.elements['name'].value.trim(),phone:f.elements['phone'].value.trim(),email:f.elements['email'].value.trim(),website:f.elements['website'].value.trim(),country:f.elements['country'].value.trim(),demo:demos,reason:f.querySelector('input[name=reason]:checked').value,event:'GITEX Global 2026',submitted:new Date().toISOString()};
  var text='Demo request for D-RIGHT (GITEX Global 2026)\nName: '+data.name+'\nPhone: '+data.phone+'\nEmail: '+data.email+'\nWebsite: '+(data.website||'-')+'\nCountry: '+data.country+'\nDemo for: '+demos.join(', ')+'\nReason: '+data.reason;
@@ -1116,7 +1138,8 @@ f.addEventListener('submit',function(ev){
    });
  }
  trySubmit(0);
-});
+}
+f.addEventListener('submit',doSubmit);
 })();
 </script>
 </body>
