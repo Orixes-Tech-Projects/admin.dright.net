@@ -63,7 +63,7 @@ body{
   flex-direction:column;
 }
 img{max-width:100%;height:auto;display:block}
-h1,h2,h3,.go,.wa,.eyebrow,.chip,.brand-name{font-family:var(--font-h)}
+h1,h2,h3,.go,.eyebrow,.chip,.brand-name{font-family:var(--font-h)}
 a{color:var(--ac);font-weight:700;text-decoration:none}
 a:hover{text-decoration:underline}
 a:focus-visible,button:focus-visible,input:focus-visible,.choice:focus-within{
@@ -487,7 +487,7 @@ button.go:disabled{opacity:.7;cursor:wait;transform:none}
   letter-spacing:.1em;text-transform:uppercase;color:var(--subtle);
 }
 .sum{
-  margin:0 0 20px;padding:0;list-style:none;display:grid;gap:10px;
+  margin:0;padding:0;list-style:none;display:grid;gap:10px;
 }
 .sum li{
   display:grid;grid-template-columns:110px 1fr;gap:10px 14px;align-items:start;
@@ -496,24 +496,6 @@ button.go:disabled{opacity:.7;cursor:wait;transform:none}
 }
 .sum .k{font-weight:800;font-size:13px;color:var(--dk);padding-top:1px}
 .sum .v{font-weight:600;font-size:14px;color:var(--muted);word-break:break-word;line-height:1.4}
-.done-next{
-  display:grid;gap:12px;
-  padding:16px;border-radius:16px;
-  background:linear-gradient(135deg, rgba(232,247,239,.9), rgba(255,255,255,.7));
-  border:1px solid rgba(14,124,74,.14);
-}
-.done-next h3{margin:0;font-size:16px;font-weight:800;color:var(--dk)}
-.done-next p{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
-.wa{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  width:100%;min-height:var(--touch);
-  padding:12px 18px;border-radius:12px;
-  background:linear-gradient(135deg, var(--ac), var(--leaf));
-  color:#fff !important;text-decoration:none;
-  font-family:var(--font-h);font-weight:800;font-size:15px;
-  box-shadow:0 10px 22px rgba(14,124,74,.25);
-}
-.wa:hover{text-decoration:none;filter:brightness(1.05)}
 @keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
@@ -842,12 +824,6 @@ footer{
       <div class="done-body">
         <p class="done-label">Request summary</p>
         <ul class="sum" id="d-sum"></ul>
-        <div class="done-next">
-          <h3>What happens next?</h3>
-          <p>Our team will review your request and contact you to confirm your demo at GITEX Global 2026 — Hall 44, Stand H44-B20.</p>
-          <a class="wa" id="d-wa" href="#" target="_blank" rel="noopener">Message us on WhatsApp</a>
-          <p class="note" style="margin:0">Or call +92 300 856 4742</p>
-        </div>
       </div>
     </section>
 
@@ -906,7 +882,6 @@ footer{
 <script>
 (function(){
 var FORM_ENDPOINT=<?= json_encode($submit_url) ?>;
-var WHATSAPP="923008564742";
 var f=document.getElementById('f');
 var phoneInput=document.getElementById('phone');
 var countryInput=document.getElementById('country');
@@ -1056,11 +1031,9 @@ function doSubmit(ev){
  $('e-form').textContent='';
  var demos=[].map.call(f.querySelectorAll('input[name=demo]:checked'),function(x){return x.value});
  var data={name:f.elements['name'].value.trim(),phone:f.elements['phone'].value.trim(),email:f.elements['email'].value.trim(),website:f.elements['website'].value.trim(),country:f.elements['country'].value.trim(),demo:demos,reason:f.querySelector('input[name=reason]:checked').value,event:'GITEX Global 2026',submitted:new Date().toISOString()};
- var text='Demo request for D-RIGHT (GITEX Global 2026)\nName: '+data.name+'\nPhone: '+data.phone+'\nEmail: '+data.email+'\nWebsite: '+(data.website||'-')+'\nCountry: '+data.country+'\nDemo for: '+demos.join(', ')+'\nReason: '+data.reason;
- var wa='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(text);
  function show(sent){
   $('d-name').textContent=data.name.split(' ')[0];
-  $('d-msg').textContent=sent?'We have received your request and will contact you to confirm your demo.':'Your request is ready. Please message us on WhatsApp to finish sending it.';
+  $('d-msg').textContent=sent?'We have received your request and will contact you to confirm your demo.':'Your request is ready.';
   var s=$('d-sum');s.innerHTML='';
   [['Demo for',demos.join(', ')],['Reason',data.reason],['Country',data.country],['Phone',data.phone],['Email',data.email]].forEach(function(p){
     var li=document.createElement('li');
@@ -1068,8 +1041,6 @@ function doSubmit(ev){
     var v=document.createElement('span');v.className='v';v.textContent=p[1];
     li.appendChild(k);li.appendChild(v);s.appendChild(li);
   });
-  $('d-wa').href=wa;
-  $('d-wa').style.display=sent?'none':'inline-flex';
   $('formcard').style.display='none';$('done').className='card on';$('done').focus();window.scrollTo({top:0,behavior:'smooth'});
  }
  var b=$('submit');b.disabled=true;b.textContent='Sending...';
