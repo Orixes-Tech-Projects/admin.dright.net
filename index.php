@@ -68,6 +68,18 @@ if ($_SERVER['HTTP_HOST'] == 'admin.dright.dev') {
 
 define('WHATSAPP_ADMIN_NUMBERS', '923455913609,923155913609');
 
+// Book Demo email (SMTP SSL — mail.dright.net)
+// Auth as openai@dright.net; From header stays info@dright.net
+define('BOOK_DEMO_NOTIFY_EMAIL', 'jawadsajid56@yahoo.com');
+define('MAIL_FROM_EMAIL', 'info@dright.net');
+define('MAIL_FROM_NAME', 'D-RIGHT Technologies');
+define('MAIL_PROTOCOL', 'smtp');
+define('MAIL_SMTP_HOST', 'mail.dright.net');
+define('MAIL_SMTP_USER', 'openai@dright.net');
+define('MAIL_SMTP_PASS', 'OpenAI@147');
+define('MAIL_SMTP_PORT', 465);
+define('MAIL_SMTP_CRYPTO', 'ssl');
+
 // Ensure the current directory is pointing to the front controller's directory
 if (getcwd() . DIRECTORY_SEPARATOR !== FCPATH) {
     chdir(FCPATH);

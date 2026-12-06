@@ -21,7 +21,7 @@ class Email extends BaseConfig
     public string $SMTPUser;
     public string $SMTPPass;
     public int $SMTPPort;
-    public int $SMTPTimeout = 8;
+    public int $SMTPTimeout = 20;
     public bool $SMTPKeepAlive = false;
     public string $SMTPCrypto;
     public bool $wordWrap = true;
