@@ -75,7 +75,7 @@ $doctor = $checknav->checkAccessKey('doctor');
                 ?>
                     <li>
                         <a href="#"
-                            data-menu-target="#plugins" <?= ($segment_a == 'extended' || $segment_a == 'support' ? 'class="active"' : '') ?>>
+                            data-menu-target="#plugins" <?= ($segment_a == 'extended' || $segment_a == 'support' || $segment_a == 'book-demo' ? 'class="active"' : '') ?>>
                             <span class="menu-tab-icon">
                                 <i data-feather="gift"></i>
                             </span>
@@ -701,6 +701,26 @@ $doctor = $checknav->checkAccessKey('doctor');
                         <a href="<?= $path ?>support">
                             <span class="nav-link-icon" data-feather="help-circle"></span>
                             <span>ClinTa Support Bot</span>
+                        </a>
+                    </li>
+                <?php } ?>
+                <?php
+                if ($checknav->checkAccessKey('book_demo_list')) {
+                ?>
+                    <li>
+                        <a href="<?= $path ?>book-demo">
+                            <span class="nav-link-icon" data-feather="calendar"></span>
+                            <span>Book Demo Requests</span>
+                        </a>
+                    </li>
+                <?php } ?>
+                <?php
+                if ($checknav->checkAccessKey('book_demo_link')) {
+                ?>
+                    <li>
+                        <a href="<?= $path ?>book-demo/link">
+                            <span class="nav-link-icon" data-feather="link"></span>
+                            <span>Book Demo Link / QR</span>
                         </a>
                     </li>
                 <?php } ?>

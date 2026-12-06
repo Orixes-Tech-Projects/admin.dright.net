@@ -54,7 +54,9 @@ class Main extends Model
 //            }
 //        }
         // Redirect if not logged in (check login status)
-        if ($data['segment_a'] != 'use-login-submit' && $data['segment_a'] != 'login') {
+        // Public segments: login + secure GITEX book-demo form (no auth required)
+        $publicSegments = ['use-login-submit', 'login', 'gitex-demo'];
+        if (!in_array($data['segment_a'], $publicSegments, true)) {
             if (!isset($data['session']['logged_in'])) {
                 $session->destroy();
                 header("Location: " . $data['path'] . "login");

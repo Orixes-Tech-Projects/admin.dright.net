@@ -277,6 +277,23 @@ $routes->group('support', static function ($routes) {
     $routes->post('update_status', 'Support::update_status');
 });
 
+// Public GITEX book-demo form (no login) — token-secured
+// POST also on the form URL itself as a fallback when /submit pretty-URLs 404 on nginx
+$routes->get('gitex-demo/(:segment)', 'BookDemo::public_form/$1');
+$routes->post('gitex-demo/(:segment)', 'BookDemo::public_submit/$1');
+$routes->post('gitex-demo/(:segment)/submit', 'BookDemo::public_submit/$1');
+
+// Admin book-demo requests
+$routes->group('book-demo', static function ($routes) {
+    $routes->get('/', 'BookDemo::index');
+    $routes->get('link', 'BookDemo::link');
+    $routes->get('view/(:num)', 'BookDemo::view/$1');
+    $routes->get('export-excel', 'BookDemo::export_excel');
+    $routes->get('export-pdf', 'BookDemo::export_pdf');
+    $routes->post('datatable', 'BookDemo::datatable');
+    $routes->post('delete', 'BookDemo::delete');
+});
+
 
 $routes->group('clinta_members', static function ($routes) {
     $routes->get('/', 'ClintaMember::index');
