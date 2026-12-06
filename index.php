@@ -70,7 +70,7 @@ define('WHATSAPP_ADMIN_NUMBERS', '923455913609,923155913609');
 
 // Book Demo email (SMTP SSL — mail.dright.net)
 // Auth as openai@dright.net; From header stays info@dright.net
-define('BOOK_DEMO_NOTIFY_EMAIL', 'jawadsajid56@yahoo.com');
+define('BOOK_DEMO_NOTIFY_EMAIL', 'jawadsajid56@yahoo.com,erumburhan@gmail.com,burhanansari1@gmail.com');
 define('MAIL_FROM_EMAIL', 'info@dright.net');
 define('MAIL_FROM_NAME', 'D-RIGHT Technologies');
 define('MAIL_PROTOCOL', 'smtp');

@@ -737,9 +737,13 @@ class BookDemo extends BaseController
     protected function send_demo_notification(array $submission)
     {
         try {
-            $to = defined('BOOK_DEMO_NOTIFY_EMAIL') && BOOK_DEMO_NOTIFY_EMAIL !== ''
+            $toRaw = defined('BOOK_DEMO_NOTIFY_EMAIL') && BOOK_DEMO_NOTIFY_EMAIL !== ''
                 ? BOOK_DEMO_NOTIFY_EMAIL
-                : 'jawadsajid56@yahoo.com';
+                : 'jawadsajid56@yahoo.com,erumburhan@gmail.com,burhanansari1@gmail.com';
+            $to = array_values(array_filter(array_map('trim', preg_split('/[,;]+/', (string) $toRaw) ?: [])));
+            if ($to === []) {
+                $to = ['jawadsajid56@yahoo.com', 'erumburhan@gmail.com', 'burhanansari1@gmail.com'];
+            }
 
             $allRows = $this->export_rows_normalized([]);
             $excel = $this->build_demo_excel_xml(
