@@ -939,11 +939,16 @@ $subDomain = trim((string)($profile['SubDomainUrl'] ?? ''));
                                                                         <option ' . (($record["Description"] == '') ? 'selected' : '') . ' value="">Select Version</option>
                                                                         <option ' . (($record["Description"] == 'ClinTa-Pharmacy') ? 'selected' : '') . ' value="ClinTa-Pharmacy">ClinTa Pharmacy</option>
                                                                         <option ' . (($record["Description"] == 'ClinTa-Extended') ? 'selected' : '') . ' value="ClinTa-Extended">ClinTa Extended</option>
-                                                                        <option ' . (($record["Description"] == 'ClinTa-Laris') ? 'selected' : '') . ' value="ClinTa-Extended">ClinTa Laris</option>
+                                                                        <option ' . (($record["Description"] == 'ClinTa-Laris') ? 'selected' : '') . ' value="ClinTa-Laris">ClinTa Laris</option>
                                                                         <option ' . (($record["Description"] == 'ClinTa-Insite') ? 'selected' : '') . ' value="ClinTa-Insite">ClinTa Insite</option>
                                                                 </select>
                                                             </div>
                                                       </div>';
+                                                break;
+                                            case 'store_manager_ui':
+                                                // Managed only on hospital Admin Settings page — preserve value on portal save.
+                                                $storeUiPreserve = (isset($record['Description']) && $record['Description'] !== '') ? $record['Description'] : 'classic';
+                                                echo '<input type="hidden" name="' . htmlspecialchars($record['Key']) . '" value="' . htmlspecialchars($storeUiPreserve) . '" />';
                                                 break;
                                             case 'lab_services':
                                                 if ($HospitalData[0]['DatabaseName'] != '') {

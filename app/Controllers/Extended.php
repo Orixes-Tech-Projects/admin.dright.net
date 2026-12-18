@@ -831,11 +831,13 @@ class Extended extends BaseController
         // Establish database connection
         $ExtendedDb = \Config\Database::connect($custom);
 
-        // Clear descriptions except for `profile_logo`
+        // Clear descriptions except for `profile_logo` and hospital-only keys
+        // (store_manager_ui is edited on hospital Admin Settings, not this portal)
         $ExtendedDb->transStart();
         $ExtendedDb->table('clinta.AdminSettings')
             ->set('Description', '')
             ->where('Key !=', 'profile_logo')
+            ->where('Key !=', 'store_manager_ui')
             ->update();
         $ExtendedDb->transComplete();
 
